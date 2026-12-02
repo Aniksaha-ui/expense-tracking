@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class PortfolioProfileService
 {
@@ -86,6 +88,55 @@ class PortfolioProfileService
             'seo_title' => 'Anik Saha — Software Engineer',
             'seo_description' => 'Portfolio of Anik Saha, a software engineer from Dhaka, Bangladesh building modern web applications with React, TypeScript and Laravel.',
         ];
+    }
+
+    public function update(array $data): object
+    {
+        $this->getOrCreate();
+
+        DB::table(self::TABLE)->where('id', 1)->update([
+            ...$this->encodeJsonFields($data),
+            'updated_at' => now(),
+        ]);
+
+        return DB::table(self::TABLE)->where('id', 1)->first();
+    }
+
+    public function uploadAvatar(UploadedFile $file, ?string $current): object
+    {
+        $path = $file->store('portfolio/avatars', 'public');
+        $this->deleteStoredFile($current);
+
+        return $this->update(['avatar' => $path]);
+    }
+
+    public function deleteAvatar(?string $current): object
+    {
+        $this->deleteStoredFile($current);
+
+        return $this->update(['avatar' => null]);
+    }
+
+    public function uploadResume(UploadedFile $file, ?string $current): object
+    {
+        $path = $file->store('portfolio/resumes', 'public');
+        $this->deleteStoredFile($current);
+
+        return $this->update(['resume_url' => $path]);
+    }
+
+    public function deleteResume(?string $current): object
+    {
+        $this->deleteStoredFile($current);
+
+        return $this->update(['resume_url' => null]);
+    }
+
+    private function deleteStoredFile(?string $path): void
+    {
+        if ($path && ! str_starts_with($path, 'http') && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     private function encodeJsonFields(array $data): array

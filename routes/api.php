@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\Menu\MenuController as AdminMenuController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AchievementController;
+use App\Http\Controllers\Api\PortfolioContactController;
+use App\Http\Controllers\Api\PortfolioProfileController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillController;
 use App\Http\Controllers\Api\BlogController;
@@ -67,6 +69,19 @@ Route::middleware(['auth:api', 'activity.notification'])->group(function () {
     Route::get('my-menu-items', function (Request $request, MenuPermissionService $permissions) {
         return response()->json(['isExecute' => 'success', 'data' => $permissions->forUser($request->user('api')), 'msg' => 'Menu items retrieved successfully']);
     });
+    // Multipart form uploads cannot reliably be parsed on PUT requests by PHP.
+    // Portfolio Profile (single row — no ID in URL)
+    Route::get('portfolio-profile', [PortfolioProfileController::class, 'show']);
+    Route::put('portfolio-profile', [PortfolioProfileController::class, 'update']);
+    Route::post('portfolio-profile/avatar', [PortfolioProfileController::class, 'uploadAvatar']);
+    Route::delete('portfolio-profile/avatar', [PortfolioProfileController::class, 'destroyAvatar']);
+    Route::post('portfolio-profile/resume', [PortfolioProfileController::class, 'uploadResume']);
+    Route::delete('portfolio-profile/resume', [PortfolioProfileController::class, 'destroyResume']);
+    // Portfolio Contact Messages
+    Route::get('portfolio-contacts', [PortfolioContactController::class, 'index']);
+    Route::get('portfolio-contacts/{contactId}', [PortfolioContactController::class, 'show'])->whereNumber('contactId');
+    Route::put('portfolio-contacts/{contactId}', [PortfolioContactController::class, 'update'])->whereNumber('contactId');
+    Route::delete('portfolio-contacts/{contactId}', [PortfolioContactController::class, 'destroy'])->whereNumber('contactId');
     // Multipart form uploads cannot reliably be parsed on PUT requests by PHP.
     Route::post('blogs/{blogId}', [BlogController::class, 'update']);
     Route::post('testimonials/{testimonialId}', [TestimonialController::class, 'update']);

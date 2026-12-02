@@ -1,0 +1,110 @@
+================================================================================
+  DATABASE CHANGES — expense-tracking-backend
+  Source   : migration files  <->  infirtlu_expense_live.sql
+  Date     : 2026-12-02
+================================================================================
+
+
+================================================================================
+  PART 1 — COLUMNS IN LIVE DB NOT TRACKED BY ANY MIGRATION
+            Run on every env EXCEPT live (live already has them).
+            Safe to run everywhere with IF NOT EXISTS.
+================================================================================
+
+-- accounts → low_balance_threshold
+ALTER TABLE `accounts`
+  ADD COLUMN IF NOT EXISTS `low_balance_threshold` decimal(12,2) DEFAULT NULL
+  AFTER `current_balance`;
+
+-- users → role
+ALTER TABLE `users`
+  ADD COLUMN IF NOT EXISTS `role` varchar(20) DEFAULT 'users'
+  AFTER `password`;
+
+-- menu_items → user_id
+ALTER TABLE `menu_items`
+  ADD COLUMN IF NOT EXISTS `user_id` bigint(20) UNSIGNED DEFAULT NULL
+  AFTER `updated_at`;
+
+
+================================================================================
+  PART 2 — NEW TABLES FOR PORTFOLIO API
+            Run on ALL environments (live DB does NOT have these yet).
+================================================================================
+
+-- ---------------------------------------------------------------------------
+-- 1.  portfolio_profiles
+--     Used by: PortfolioProfileService → PublicPortfolioService → GET public/profile, public/home
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `portfolio_profiles` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` varchar(120) NOT NULL,
+  `headline` varchar(191) DEFAULT NULL,
+  `tagline` varchar(255) DEFAULT NULL,
+  `bio` longtext DEFAULT NULL,
+  `location` varchar(191) DEFAULT NULL,
+  `email` varchar(191) DEFAULT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `avatar` varchar(500) DEFAULT NULL,
+  `resume_url` varchar(500) DEFAULT NULL,
+  `availability_status` varchar(30) NOT NULL DEFAULT 'available',
+  `availability_text` varchar(191) DEFAULT NULL,
+  `years_of_experience` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `socials` json DEFAULT NULL,
+  `skills` json DEFAULT NULL,
+  `stats` json DEFAULT NULL,
+  `seo_title` varchar(191) DEFAULT NULL,
+  `seo_description` varchar(500) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 2.  portfolio_contact_messages
+--     Used by: ContactMessageService → POST public/contact
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `portfolio_contact_messages` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` varchar(120) NOT NULL,
+  `email` varchar(191) NOT NULL,
+  `subject` varchar(191) DEFAULT NULL,
+  `message` text NOT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` varchar(500) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'unread',
+  `read_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `portfolio_contact_messages_status_index` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+================================================================================
+  PART 3 — BACKEND .ENV VARIABLE REQUIRED
+================================================================================
+
+  Add to the live server .env (must match VITE_PORTFOLIO_TOKEN in anik.portfolio/.env):
+
+  PORTFOLIO_BLOG_API_TOKEN=a7a4653b292d7fdc97352d8ee6ed08afa32bf7776e7c3738c9215aee7b47a66d
+
+  NOTE: The config key is  services.portfolio.blog_api_token
+        The header the frontend sends is  X-Portfolio-Token
+        Validated by  app/Http/Middleware/EnsurePortfolioToken.php
+
+
+================================================================================
+  PART 4 — AFTER RUNNING SQL ON LIVE DB
+================================================================================
+
+  The PortfolioProfileService::getOrCreate() method auto-seeds row id=1 with
+  default content on the first API call to public/profile or public/home.
+  Edit the row directly in the DB to update your name, bio, socials, etc.
+
+  portfolio_contact_messages  receives one row per contact form submission.
+  Read them from the DB; no admin UI exists yet.
+
+================================================================================
