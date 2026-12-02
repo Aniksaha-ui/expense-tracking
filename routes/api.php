@@ -8,7 +8,25 @@ use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\TransferController;
 use App\Http\Controllers\Admin\Menu\MenuController as AdminMenuController;
+use App\Http\Controllers\Api\Portfolio\PublicPortfolioController;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('public')->middleware('portfolio.token')->group(function () {
+    Route::get('home', [PublicPortfolioController::class, 'home']);
+    Route::get('profile', [PublicPortfolioController::class, 'profile']);
+    Route::get('experiences', [PublicPortfolioController::class, 'experiences']);
+    Route::get('projects', [PublicPortfolioController::class, 'projects']);
+    Route::get('projects/{id}', [PublicPortfolioController::class, 'project']);
+    Route::get('publications', [PublicPortfolioController::class, 'publications']);
+    Route::get('testimonials', [PublicPortfolioController::class, 'testimonials']);
+    Route::get('trainings', [PublicPortfolioController::class, 'trainings']);
+    Route::get('services', [PublicPortfolioController::class, 'services']);
+    Route::get('achievements', [PublicPortfolioController::class, 'achievements']);
+    Route::get('blogs/categories', [PublicPortfolioController::class, 'blogCategories']);
+    Route::get('blogs', [PublicPortfolioController::class, 'blogs']);
+    Route::get('blogs/{id}', [PublicPortfolioController::class, 'blog']);
+    Route::post('contact', [PublicPortfolioController::class, 'contact']);
+});
 
 Route::prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
