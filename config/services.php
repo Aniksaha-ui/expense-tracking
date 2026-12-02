@@ -72,5 +72,8 @@ return [
         'enabled' => env('SAVINGS_OFFERS_ENABLED', true),
         'location' => env('OFFERS_SEARCH_LOCATION', 'Bangladesh'),
     ],
+    'portfolio' => [
+        'token' => env('PORTFOLIO_TOKEN'),
+    ],
 
 ];
