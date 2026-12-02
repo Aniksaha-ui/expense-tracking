@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\Route;
 
 // Read-only portfolio feed & contact endpoint for the public portfolio website.
 // Configure PORTFOLIO_BLOG_API_TOKEN and send it in the X-Portfolio-Token request header.
-Route::middleware('portfolio.token')->group(function () {
+Route::prefix('public')->middleware('portfolio.token')->group(function () {
     Route::get('blogs', [PublicBlogController::class, 'index']);
     Route::get('blogs/categories', [PublicBlogController::class, 'categories']);
     Route::get('blogs/{blogId}', [PublicBlogController::class, 'show'])->whereNumber('blogId');
