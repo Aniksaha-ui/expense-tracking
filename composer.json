@@ -92,11 +92,5 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true,
-    {
-  "scripts": {
-    "format": "pint",
-    "lint": "pint --test"
-  }
-}
+    "prefer-stable": true
 }
