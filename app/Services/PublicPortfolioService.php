@@ -150,8 +150,8 @@ class PublicPortfolioService
             'description' => $item->description,
             'start_date' => $item->start_date,
             'end_date' => $item->end_date,
-            'certificate_url' => PublicStorageUrl::resolve($item->certificate_url),
-            'image_url' => PublicStorageUrl::resolve($item->image_url),
+            'certificate_url' => $item->certificate_url,
+            'image_url' => PublicStorageUrl::trainingImage($item->image_url),
         ])->all();
     }
 

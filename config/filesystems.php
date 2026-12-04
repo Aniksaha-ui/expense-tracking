@@ -15,6 +15,9 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Browser-facing base URL for training images (including /storage).
+    'training_image_url' => env('VITE_IMAGE_URL'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

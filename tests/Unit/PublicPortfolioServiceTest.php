@@ -15,6 +15,23 @@ use Tests\TestCase;
 
 class PublicPortfolioServiceTest extends TestCase
 {
+    public function test_training_certificate_url_is_not_treated_as_a_storage_path(): void
+    {
+        $builder = Mockery::mock(Builder::class);
+        $builder->shouldReceive('where')->with('status', 1)->once()->andReturnSelf();
+        $builder->shouldReceive('orderByDesc')->with('start_date')->once()->andReturnSelf();
+        $builder->shouldReceive('orderByDesc')->with('id')->once()->andReturnSelf();
+        $builder->shouldReceive('get')->once()->andReturn(collect([(object) [
+            'id' => 2, 'title' => 'Course', 'provider' => 'Provider', 'description' => 'Description',
+            'start_date' => '2023-10-01', 'end_date' => '2024-06-20',
+            'certificate_url' => 'www.example.com/certificate', 'image_url' => null,
+        ]]));
+        DB::shouldReceive('table')->with('trainings')->once()->andReturn($builder);
+
+        $service = new PublicPortfolioService(Mockery::mock(PortfolioProfileService::class));
+        $this->assertSame('www.example.com/certificate', $service->listTrainings()[0]['certificate_url']);
+    }
+
     public function test_get_profile_formats_fields_and_decodes_json_collections(): void
     {
         $profileService = Mockery::mock(PortfolioProfileService::class);

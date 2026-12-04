@@ -6,6 +6,28 @@ use Illuminate\Support\Facades\Storage;
 
 class PublicStorageUrl
 {
+    public static function trainingImage(?string $path): ?string
+    {
+        if ($path === null || trim($path) === '') {
+            return null;
+        }
+
+        $path = trim($path);
+        $base = rtrim((string) config('filesystems.training_image_url'), '/');
+        if ($base === '') {
+            return self::resolve($path);
+        }
+
+        if (preg_match('~(?:^|/)storage/(trainings/images/[^?#]+)([?#].*)?$~i', $path, $matches)) {
+            return $base.'/'.$matches[1].($matches[2] ?? '');
+        }
+        if (preg_match('~^/?(trainings/images/[^?#]+)([?#].*)?$~i', $path, $matches)) {
+            return $base.'/'.$matches[1].($matches[2] ?? '');
+        }
+
+        return self::resolve($path);
+    }
+
     /**
      * Resolve a path stored on the public disk to an absolute URL.
      * Uses the active HTTP request host/base path when available so local dev
