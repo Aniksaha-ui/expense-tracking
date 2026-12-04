@@ -197,6 +197,7 @@ class PublicPortfolioService
             'achieved_on' => $item->achieved_on,
             'organization' => $item->organization,
             'reference_url' => $item->reference_url,
+            'image_url' => PublicStorageUrl::resolve($item->image_url ?? null),
         ])->all();
     }
 

@@ -86,6 +86,7 @@ Route::middleware(['auth:api', 'activity.notification'])->group(function () {
     Route::post('blogs/{blogId}', [BlogController::class, 'update']);
     Route::post('testimonials/{testimonialId}', [TestimonialController::class, 'update']);
     Route::post('trainings/{trainingId}', [TrainingController::class, 'update']);
+    Route::post('achievements/{achievementId}', [AchievementController::class, 'update'])->whereNumber('achievementId');
     Route::apiResource('blogs', BlogController::class)->parameters(['blogs' => 'blogId']);
     Route::apiResource('experiences', ExperienceController::class)->parameters(['experiences' => 'experienceId']);
     Route::apiResource('projects', ProjectController::class)->parameters(['projects' => 'projectId']);

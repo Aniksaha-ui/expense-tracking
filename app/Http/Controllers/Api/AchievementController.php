@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Rap2hpoutre\FastExcel\FastExcel;
 
 class AchievementController extends Controller
@@ -41,7 +42,19 @@ class AchievementController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $achievement = Achievement::create([...$this->validated($request), 'user_id' => auth()->id()]);
+        $data = $this->validated($request);
+        $image = $data['image'] ?? null;
+        unset($data['image']);
+        if ($image) {
+            $data['image_url'] = $image->store('achievements/images', 'public');
+            if ($data['image_url'] === false) throw new \RuntimeException('Unable to store achievement image.');
+        }
+        try {
+            $achievement = Achievement::create([...$data, 'user_id' => auth()->id()]);
+        } catch (\Throwable $exception) {
+            if (! empty($data['image_url'])) Storage::disk('public')->delete($data['image_url']);
+            throw $exception;
+        }
 
         return $this->successResponse($achievement, 'Achievement added successfully.', 201);
     }
@@ -88,14 +101,30 @@ class AchievementController extends Controller
     public function update(Request $request, int $achievementId): JsonResponse
     {
         $achievement = Achievement::query()->where('user_id', auth()->id())->findOrFail($achievementId);
-        $achievement->update($this->validated($request, false));
+        $data = $this->validated($request, false);
+        $image = $data['image'] ?? null;
+        unset($data['image']);
+        $previousImage = $achievement->image_url;
+        if ($image) {
+            $data['image_url'] = $image->store('achievements/images', 'public');
+            if ($data['image_url'] === false) throw new \RuntimeException('Unable to store achievement image.');
+        }
+        try {
+            $achievement->update($data);
+        } catch (\Throwable $exception) {
+            if (! empty($data['image_url'])) Storage::disk('public')->delete($data['image_url']);
+            throw $exception;
+        }
+        if ($image) $this->deleteImage($previousImage);
 
         return $this->successResponse($achievement, 'Achievement updated successfully.');
     }
 
     public function destroy(int $achievementId): JsonResponse
     {
-        Achievement::query()->where('user_id', auth()->id())->findOrFail($achievementId)->delete();
+        $achievement = Achievement::query()->where('user_id', auth()->id())->findOrFail($achievementId);
+        $achievement->delete();
+        $this->deleteImage($achievement->image_url);
 
         return $this->successResponse([], 'Achievement deleted successfully.');
     }
@@ -109,7 +138,15 @@ class AchievementController extends Controller
             'achieved_on' => [$creating ? 'required' : 'sometimes', 'date'],
             'organization' => ['nullable', 'string', 'max:160'],
             'reference_url' => ['nullable', 'string', 'max:2048'],
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,bmp,svg,avif,heic,heif', 'max:5120'],
         ]);
+    }
+
+    private function deleteImage(?string $path): void
+    {
+        if ($path && str_starts_with($path, 'achievements/images/')) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     private function filters(Request $request, bool $includePerPage = false): array

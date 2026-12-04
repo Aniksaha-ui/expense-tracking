@@ -34,11 +34,16 @@ class TrainingService
     {
         $data = $this->storeUploadedImage($data);
 
-        $trainingId = DB::table('trainings')->insertGetId([
-            ...$data,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        try {
+            $trainingId = DB::table('trainings')->insertGetId([
+                ...$data,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (\Throwable $exception) {
+            $this->deleteStoredImage($data['image_url'] ?? null);
+            throw $exception;
+        }
 
         return $this->findTraining($trainingId);
     }
@@ -46,13 +51,21 @@ class TrainingService
     public function updateTraining(int $trainingId, array $data): object
     {
         $training = $this->findTraining($trainingId);
-        $data = $this->storeUploadedImage($data, $training->image_url);
+        $data = $this->storeUploadedImage($data);
 
         if ($data !== []) {
-            DB::table('trainings')->where('id', $trainingId)->update([
-                ...$data,
-                'updated_at' => now(),
-            ]);
+            try {
+                DB::table('trainings')->where('id', $trainingId)->update([
+                    ...$data,
+                    'updated_at' => now(),
+                ]);
+            } catch (\Throwable $exception) {
+                $this->deleteStoredImage($data['image_url'] ?? null);
+                throw $exception;
+            }
+            if (isset($data['image_url'])) {
+                $this->deleteStoredImage($training->image_url);
+            }
         }
 
         return $this->findTraining($trainingId);
@@ -69,7 +82,7 @@ class TrainingService
         $this->deleteStoredImage($training->image_url);
     }
 
-    private function storeUploadedImage(array $data, ?string $previousImage = null): array
+    private function storeUploadedImage(array $data): array
     {
         $image = $data['image'] ?? null;
         unset($data['image']);
@@ -79,7 +92,9 @@ class TrainingService
         }
 
         $data['image_url'] = $image->store('trainings/images', 'public');
-        $this->deleteStoredImage($previousImage);
+        if ($data['image_url'] === false) {
+            throw new \LogicException('Unable to store the training image. Check storage permissions.');
+        }
 
         return $data;
     }

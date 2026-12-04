@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Achievement extends Model
 {
-    protected $fillable = ['user_id', 'type', 'title', 'description', 'achieved_on', 'organization', 'reference_url'];
+    protected $fillable = ['user_id', 'type', 'title', 'description', 'achieved_on', 'organization', 'reference_url', 'image_url'];
 
     protected function casts(): array
     {

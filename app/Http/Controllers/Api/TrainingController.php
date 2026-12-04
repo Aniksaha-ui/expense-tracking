@@ -36,6 +36,7 @@ class TrainingController extends Controller
 
             return $this->successResponse(new TrainingResource($training), 'Training created successfully.', 201);
         } catch (\Throwable $exception) {
+            report($exception);
             return $this->errorResponse('Unable to create training.', status: 500);
         }
     }
@@ -60,6 +61,7 @@ class TrainingController extends Controller
         } catch (RuntimeException $exception) {
             return $this->errorResponse($exception->getMessage(), status: 404);
         } catch (\Throwable $exception) {
+            report($exception);
             return $this->errorResponse('Unable to update training.', status: 500);
         }
     }
