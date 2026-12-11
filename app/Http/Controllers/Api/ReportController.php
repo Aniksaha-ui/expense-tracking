@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\Reports\CategoryWeeklyReportRequest;
 use App\Http\Requests\Api\Reports\ReportFilterRequest;
 use App\Http\Resources\Api\AccountResource;
 use App\Http\Resources\Api\RecurringExpenseResource;
@@ -95,6 +96,15 @@ class ReportController extends Controller
     {
         try {
             return $this->successResponse($this->reportService->currentMonthWeeklyExpenseAnalysis(auth()->id(), $request->validated()));
+        } catch (\Exception $exception) {
+            return $this->errorResponse($exception->getMessage(), status: 500);
+        }
+    }
+
+    public function categoryWeeklyAnalysis(CategoryWeeklyReportRequest $request): JsonResponse
+    {
+        try {
+            return $this->successResponse($this->reportService->categoryWeeklyAnalysis(auth()->id(), $request->validated()));
         } catch (\Exception $exception) {
             return $this->errorResponse($exception->getMessage(), status: 500);
         }

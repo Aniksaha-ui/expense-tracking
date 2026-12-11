@@ -184,6 +184,7 @@ Route::middleware(['auth:api', 'activity.notification'])->group(function () {
         Route::get('account-balances', [ReportController::class, 'accountBalances']);
         Route::get('burn-rate-analysis', [ReportController::class, 'burnRateAnalysis']);
         Route::get('category-breakdown', [ReportController::class, 'categoryBreakdown']);
+        Route::get('category-weekly-analysis', [ReportController::class, 'categoryWeeklyAnalysis']);
         Route::get('category-usage-analysis', [ReportController::class, 'categoryUsageAnalysis']);
         Route::get('daywise-expenses', [ReportController::class, 'daywiseExpenses']);
         Route::get('cash-flow', [ReportController::class, 'cashFlow']);

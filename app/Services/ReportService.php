@@ -586,6 +586,146 @@ class ReportService extends BaseFinanceService
         ];
     }
 
+    /**
+     * Week-by-week spend for the selected categories. Weeks run Monday to Sunday
+     * and the first/last week are clipped to the requested range, so every day in
+     * the range belongs to exactly one week.
+     */
+    public function categoryWeeklyAnalysis(int $userId, array $filters): array
+    {
+        $rangeStart = ! empty($filters['from_date'])
+            ? Carbon::parse($filters['from_date'])->startOfDay()
+            : now()->startOfMonth();
+        $rangeEnd = ! empty($filters['to_date'])
+            ? Carbon::parse($filters['to_date'])->startOfDay()
+            : now()->startOfDay();
+
+        if ($rangeEnd->lessThan($rangeStart)) {
+            [$rangeStart, $rangeEnd] = [$rangeEnd, $rangeStart];
+        }
+
+        $categoryIds = array_values(array_unique(array_map('intval', $filters['category_ids'] ?? [])));
+
+        $categories = DB::table('categories')
+            ->where('user_id', $userId)
+            ->whereIn('id', $categoryIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'type']);
+
+        $dailyRows = DB::table('transactions')
+            ->select([
+                'category_id',
+                DB::raw('DATE(transaction_date) as expense_date'),
+                DB::raw('SUM(amount) as total_amount'),
+                DB::raw('COUNT(*) as transaction_count'),
+            ])
+            ->where('user_id', $userId)
+            ->whereIn('category_id', $categories->pluck('id')->all())
+            ->whereIn('type', [TransactionType::EXPENSE->value, TransactionType::RECURRING->value])
+            ->whereDate('transaction_date', '>=', $rangeStart->toDateString())
+            ->whereDate('transaction_date', '<=', $rangeEnd->toDateString())
+            ->groupBy('category_id', DB::raw('DATE(transaction_date)'))
+            ->get();
+
+        $weeks = [];
+        $cursor = $rangeStart->copy()->startOfWeek(Carbon::MONDAY);
+        $sequence = 1;
+
+        while ($cursor->lessThanOrEqualTo($rangeEnd)) {
+            $calendarEnd = $cursor->copy()->addDays(6);
+            $weekStart = $cursor->greaterThan($rangeStart) ? $cursor->copy() : $rangeStart->copy();
+            $weekEnd = $calendarEnd->lessThan($rangeEnd) ? $calendarEnd : $rangeEnd->copy();
+            $startString = $weekStart->toDateString();
+            $endString = $weekEnd->toDateString();
+
+            $perCategory = [];
+            $weekTotal = '0.00';
+            $weekCount = 0;
+
+            foreach ($categories as $category) {
+                $amount = '0.00';
+                $count = 0;
+
+                foreach ($dailyRows as $row) {
+                    $day = (string) $row->expense_date;
+                    if ((int) $row->category_id === (int) $category->id && $day >= $startString && $day <= $endString) {
+                        $amount = $this->addAggregate($amount, $this->formatAggregate($row->total_amount ?? '0'));
+                        $count += (int) $row->transaction_count;
+                    }
+                }
+
+                $perCategory[] = [
+                    'category_id' => (int) $category->id,
+                    'total_amount' => $amount,
+                    'transaction_count' => $count,
+                ];
+                $weekTotal = $this->addAggregate($weekTotal, $amount);
+                $weekCount += $count;
+            }
+
+            $weeks[] = [
+                'week_sequence' => $sequence,
+                'week_label' => 'Week '.$sequence,
+                'iso_week' => (int) $weekStart->isoWeek(),
+                'week_start' => $startString,
+                'week_end' => $endString,
+                'days' => (int) $weekStart->diffInDays($weekEnd) + 1,
+                'range_label' => $weekStart->format('d M').' - '.$weekEnd->format('d M'),
+                'is_partial' => $weekStart->toDateString() !== $cursor->toDateString()
+                    || $weekEnd->toDateString() !== $calendarEnd->toDateString(),
+                'total_amount' => $weekTotal,
+                'transaction_count' => $weekCount,
+                'categories' => $perCategory,
+            ];
+
+            $cursor->addWeek();
+            $sequence++;
+        }
+
+        $categoryTotals = $categories->map(function (object $category) use ($weeks): array {
+            $total = '0.00';
+            $count = 0;
+            foreach ($weeks as $week) {
+                foreach ($week['categories'] as $entry) {
+                    if ($entry['category_id'] === (int) $category->id) {
+                        $total = $this->addAggregate($total, $entry['total_amount']);
+                        $count += $entry['transaction_count'];
+                    }
+                }
+            }
+
+            return [
+                'category_id' => (int) $category->id,
+                'category_name' => $category->name,
+                'category_type' => $category->type,
+                'total_amount' => $total,
+                'transaction_count' => $count,
+            ];
+        })->values()->all();
+
+        $grandTotal = collect($categoryTotals)->reduce(
+            fn (string $carry, array $row): string => $this->addAggregate($carry, $row['total_amount']),
+            '0.00'
+        );
+
+        return [
+            'range' => [
+                'from_date' => $rangeStart->toDateString(),
+                'to_date' => $rangeEnd->toDateString(),
+            ],
+            'categories' => $categoryTotals,
+            'summary' => [
+                'total_amount' => $grandTotal,
+                'total_transactions' => collect($categoryTotals)->sum('transaction_count'),
+                'weeks_count' => count($weeks),
+                'average_weekly_amount' => count($weeks) > 0
+                    ? (string) BigDecimal::of($grandTotal)->dividedBy((string) count($weeks), 2, RoundingMode::HALF_UP)
+                    : '0.00',
+            ],
+            'weeks' => $weeks,
+        ];
+    }
+
     public function currentVsPreviousMonthAnalysis(int $userId, array $filters = []): array
     {
         $currentMonthStart = ! empty($filters['from_date'])
