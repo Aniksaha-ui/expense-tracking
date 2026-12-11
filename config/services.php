@@ -62,9 +62,14 @@ return [
     ],
 
     'financial_overview_ai' => [
-        // Keep this separate from receipt OCR so reporting can use a dedicated project/key.
+        // Set REPORT_AI_PROVIDER to 'claude' to switch to Claude AI, or leave as 'openai'.
+        'provider' => env('REPORT_AI_PROVIDER', 'openai'),
+        // OpenAI settings (used when provider is 'openai')
         'api_key' => env('OPENAI_REPORT_API_KEY', env('OCR_OPENAI_API_KEY')),
         'model' => env('OPENAI_REPORT_MODEL', 'gpt-4o-mini'),
+        // Claude AI settings (used when provider is 'claude')
+        'claude_api_key' => env('CLAUDE_REPORT_API_KEY', env('ANTHROPIC_API_KEY')),
+        'claude_model' => env('CLAUDE_REPORT_MODEL', 'claude-haiku-4-5'),
     ],
     'serper' => ['api_key' => env('SERPER_API_KEY')],
     'offers' => [
